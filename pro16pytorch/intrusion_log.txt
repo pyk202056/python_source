@@ -1,0 +1,8 @@
+[2026-12-07 14:24:42] 위험구역 감지 | image=bus.jpg | center=(146, 650) | confidence=0.87
+[2026-12-07 14:24:42] 위험구역 감지 | image=bus.jpg | center=(282, 631) | confidence=0.83
+[2026-12-07 14:25:26] 위험구역 감지 | image=bus.jpg | center=(146, 650) | confidence=0.87
+[2026-12-07 14:25:26] 위험구역 감지 | image=bus.jpg | center=(282, 631) | confidence=0.83
+[2026-12-07 15:55:24] 위험구역 감지 | image=bus.jpg | center=(146, 650) | confidence=0.87
+[2026-12-07 15:55:24] 위험구역 감지 | image=bus.jpg | center=(282, 631) | confidence=0.83
+[2026-12-07 15:57:59] 위험구역 감지 | image=bus.jpg | center=(146, 650) | confidence=0.87
+[2026-12-07 15:57:59] 위험구역 감지 | image=bus.jpg | center=(282, 631) | confidence=0.83
