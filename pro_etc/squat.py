@@ -1,5 +1,23 @@
 # AI Personal Trainer : YOLOv8 Pose Estimation
 # 스쿼트 운동 횟수 자동 측정 및 운동 분석 시스템
+# OLO Pose Estimation 관절 인덱스
+# YOLOv8 Pose Estimation은 COCO 형식의 17개 신체 특징점을 사용합니다. keypoints.xy를 통해 픽셀 좌표를 추출할 수 있습니다.
+# 신체 부위	    왼쪽 인덱스	    오른쪽 인덱스
+# 코 (Nose)	        0	            0
+# 눈 (Eye)	        1	            2
+# 귀 (Ear)	        3	            4
+# 어깨 (Shoulder)	5	            6
+# 팔꿈치 (Elbow)	7	            8
+# 손목 (Wrist)	    9	            10
+# 골반 (Hip)	    11	            12
+# 무릎 (Knee)	    13	            14
+# 발목 (Ankle)	    15	            16
+
+# 처음에는 한 사람이 운동하는 10~20초 정도의 측면 영상으로 실습하는 것이 좋습니다.
+# 실습 시 주의사항: 아래 코드는 한 사람을 대상으로 설계했으며, 여러 사람이 등장하면 분석 대상이 바뀔 수 있습니다. 
+# 무릎 각도 90도와 160도는 교육용 기준이므로 영상에 맞게 조정해야 합니다. 
+# 음성 안내는 영상 분석 완료 후 제공되며 인터넷 연결이 필요합니다. 
+# 실제 운동 영상을 대상으로 전체 코드를 실행 검증하지는 않았습니다.
 
 # 1. 필요한 라이브러리 설치
 # !pip install -q ultralytics opencv-python matplotlib pandas gTTS
