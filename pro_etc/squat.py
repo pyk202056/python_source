@@ -13,14 +13,15 @@
 # 무릎 (Knee)	    13	            14
 # 발목 (Ankle)	    15	            16
 
-# 처음에는 한 사람이 운동하는 10~20초 정도의 측면 영상으로 실습하는 것이 좋습니다.
+# 처음에는 한 사람이 운동하는 10~20초 정도의 측면 영상으로 실습하는 것이 좋다.
 # 실습 시 주의사항: 아래 코드는 한 사람을 대상으로 설계했으며, 여러 사람이 등장하면 분석 대상이 바뀔 수 있습니다. 
-# 무릎 각도 90도와 160도는 교육용 기준이므로 영상에 맞게 조정해야 합니다. 
-# 음성 안내는 영상 분석 완료 후 제공되며 인터넷 연결이 필요합니다. 
-# 실제 운동 영상을 대상으로 전체 코드를 실행 검증하지는 않았습니다.
+# 무릎 각도 90도와 160도는 교육용 기준이므로 영상에 맞게 조정해야 함. 
+# 음성 안내는 영상 분석 완료 후 제공되며 인터넷 연결이 필요. 
+# 실제 운동 영상을 대상으로 전체 코드를 실행 검증하지는 않음.
 
 # 1. 필요한 라이브러리 설치
-# !pip install -q ultralytics opencv-python matplotlib pandas gTTS
+# pip install -q ultralytics opencv-python gTTS                 <== colab
+# pip install -q ultralytics opencv-python playsound==1.2.2     <== vsc
 
 import os
 os.environ['KMP_DUPLICATE_LIB_OK'] = 'TRUE'
@@ -55,7 +56,7 @@ os.makedirs(RESULT_DIR, exist_ok=True)  # 결과 저장 폴더 생성
 print('\n스쿼트 운동 동영상(MP4)을 업로드하세요.')
 # uploaded = files.upload()  # 로컬 컴퓨터에서 동영상 파일 선택
 # if not uploaded:
-#     raise SystemExit('업로드된 동영상이 없습니다.')
+#     raise SystemExit('업로드된 동영상 X')
 # video_path = next(iter(uploaded))  # 업로드한 첫 번째 파일명 추출
 
 # 이미 동영상 파일이 존재하는 경우 아래 코드 사용 가능
@@ -69,8 +70,7 @@ print('모델 클래스 : ', model.names)
 
 # 5. 관절 각도 계산 함수
 # A, B, C 세 점을 이용하여 중심점 B의 각도 계산
-# 무릎 각도   : 골반(A), 무릎(B), 발목(C)
-# 팔꿈치 각도 : 어깨(A), 팔꿈치(B), 손목(C)
+# 무릎 각도:골반(A), 무릎(B), 발목(C),  팔꿈치 각도:어깨(A), 팔꿈치(B), 손목(C)
 def calculate_angle(a, b, c):
     a = np.array(a, dtype=np.float64)  # 첫 번째 관절 좌표
     b = np.array(b, dtype=np.float64)  # 중심 관절 좌표
@@ -89,30 +89,22 @@ def calculate_angle(a, b, c):
         return None
 
     cosine = dot_product / (norm_ba * norm_bc)  # cos(theta) 계산
-
     cosine = np.clip(cosine, -1.0, 1.0)  # 부동소수점 오차 방지
-
     angle = np.arccos(cosine)  # 역코사인 함수로 라디안 각도 계산
     angle = np.degrees(angle)  # 라디안을 degree 단위로 변환
 
     return float(angle)
 
-
 # 각도 계산 함수 테스트
 test_angle = calculate_angle([100, 100], [100, 200], [200, 200])
 print('각도 계산 테스트 : ', test_angle)  # 90.0
 
-
 # 6. 신뢰도가 높은 관절 선택 함수
-# 측면 영상에서는 반대쪽 관절이 가려질 수 있으므로
-# 좌우 관절 중 신뢰도가 높은 쪽을 선택한다.
+# 측면 영상에서는 반대쪽 관절이 가려질 수 있으므로 좌우 관절 중 신뢰도가 높은 쪽을 선택.
 def get_best_angle(keypoints, confidences,
         left_indices, right_indices, threshold=0.5):
-    # 왼쪽 관절들의 평균 신뢰도
-    left_conf = np.mean(confidences[left_indices])
-
-    # 오른쪽 관절들의 평균 신뢰도
-    right_conf = np.mean(confidences[right_indices])
+    left_conf = np.mean(confidences[left_indices])  # 왼쪽 관절들의 평균 신뢰도
+    right_conf = np.mean(confidences[right_indices]) # 오른쪽 관절들의 평균 신뢰도
 
     # 각 관절의 신뢰도가 모두 threshold 이상인지 판단
     left_valid = np.all(confidences[left_indices] >= threshold)
@@ -138,9 +130,8 @@ def get_best_angle(keypoints, confidences,
 
 # 7. 동영상 파일 열기
 cap = cv2.VideoCapture(video_path)  # 동영상 파일 읽기 객체 생성
-
 if not cap.isOpened():
-    raise RuntimeError('동영상을 불러올 수 없습니다.')
+    raise RuntimeError('동영상을 불러올 수 없음.')
 
 width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))    # 영상 가로 크기
 height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))  # 영상 세로 크기
@@ -150,11 +141,9 @@ if not np.isfinite(fps) or fps <= 0:
     fps = 30.0  # FPS 정보를 확인할 수 없는 경우 기본값 사용
 
 total_frames = int(cap.get(cv2.CAP_PROP_FRAME_COUNT))  # 전체 프레임 수
-print('\n===== 동영상 정보 =====')
-print('가로 크기 : ', width)
-print('세로 크기 : ', height)
-print('FPS : ', fps)
-print('전체 프레임 수 : ', total_frames)
+print('\n동영상 정보 =====')
+print(f'가로 크기 : {width}, 세로 크기 : {height}')
+print(f'FPS : , {fps}, 전체 프레임 수 : {total_frames}')
 print('예상 동영상 길이 : ', round(total_frames / fps, 2), '초')
 
 # 8. 분석 결과 동영상 저장 설정
@@ -182,7 +171,7 @@ exercise_events = []     # 스쿼트 1회 완료 시점 기록
 previous_rep_time = None  # 이전 스쿼트 완료 시간
 print('\nAI 헬스 트레이너 분석 시작!')
 
-# 10. 동영상 프레임 단위 분석 (핵심 코드)
+# 10. 동영상 프레임 단위 분석
 try:
     while cap.isOpened():
         ret, frame = cap.read()  # 동영상에서 프레임 한 장 읽기
@@ -198,18 +187,16 @@ try:
             frame,
             conf=0.5,         # 사람 객체 감지 최소 신뢰도
             imgsz=640,        # 모델 입력 이미지 크기
-            device=device,    # GPU 또는 CPU 사용
+            device=device,
             verbose=False     # 프레임별 추론 메시지 출력하지 않음
         )
-
-        result = results[0]  # 첫 번째 이미지에 대한 추론 결과
+        result = results[0]
 
         # Bounding Box, 신체 특징점, 관절 연결선 자동 시각화
         annotated_frame = result.plot()
 
         knee_angle = None   # 무릎 각도 초기화
         elbow_angle = None  # 팔꿈치 각도 초기화
-
         knee_side = None
         elbow_side = None
 
@@ -218,19 +205,15 @@ try:
 
         # 10-2. 사람 및 관절이 감지되었는지 확인
         if (
-            result.keypoints is not None
-            and result.boxes is not None
-            and len(result.keypoints.xy) > 0
-            and len(result.boxes) > 0
+            result.keypoints is not None and result.boxes is not None
+            and len(result.keypoints.xy) > 0 and len(result.boxes) > 0
             and result.keypoints.conf is not None
         ):
             # 감지된 사람의 Bounding Box 좌표 추출
             boxes = result.boxes.xyxy.cpu().numpy()
 
             # 각 Bounding Box의 면적 계산
-            box_areas = (
-                (boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1])
-            )
+            box_areas = ((boxes[:, 2] - boxes[:, 0]) * (boxes[:, 3] - boxes[:, 1]))
 
             # 여러 사람이 감지되면 가장 크게 감지된 사람 선택
             person_idx = np.argmax(box_areas)
@@ -244,21 +227,15 @@ try:
             # 10-3. 무릎 각도 계산
             # 왼쪽 : 골반(11), 무릎(13), 발목(15),   오른쪽 : 골반(12), 무릎(14), 발목(16)
             knee_angle, knee_point, knee_side = get_best_angle(
-                keypoints,
-                confidences,
-                left_indices=[11, 13, 15],
-                right_indices=[12, 14, 16],
-                threshold=KEYPOINT_CONF
+                keypoints, confidences,
+                left_indices=[11, 13, 15], right_indices=[12, 14, 16], threshold=KEYPOINT_CONF
             )
 
             # 10-4. 팔꿈치 각도 계산
             # 왼쪽 : 어깨(5), 팔꿈치(7), 손목(9),  오른쪽 : 어깨(6), 팔꿈치(8), 손목(10)
             elbow_angle, elbow_point, elbow_side = get_best_angle(
-                keypoints,
-                confidences,
-                left_indices=[5, 7, 9],
-                right_indices=[6, 8, 10],
-                threshold=KEYPOINT_CONF
+                keypoints, confidences,
+                left_indices=[5, 7, 9], right_indices=[6, 8, 10], threshold=KEYPOINT_CONF
             )
 
             # 10-5. 스쿼트 운동 상태 및 횟수 계산
@@ -274,8 +251,7 @@ try:
 
                         # 이전 운동 완료 시점과의 시간 차이
                         rep_interval = (
-                            video_time - previous_rep_time
-                            if previous_rep_time is not None else None
+                            video_time - previous_rep_time if previous_rep_time is not None else None
                         )
 
                         # 운동 완료 기록 저장
@@ -283,13 +259,11 @@ try:
                             'count': squat_count,
                             'video_time': round(video_time, 2),
                             'interval_sec': (
-                                round(rep_interval, 2)
-                                if rep_interval is not None else None
+                                round(rep_interval, 2) if rep_interval is not None else None
                             )
                         })
 
                         previous_rep_time = video_time
-
                         print(
                             f'[운동 완료] 스쿼트 {squat_count}회 | '
                             f'{video_time:.2f}초'
@@ -299,18 +273,14 @@ try:
                             print('목표 운동 횟수를 달성했습니다!')
 
                     stage = 'UP'  # 현재 운동 단계 기록
-
-                # ② 앉은 상태 : 무릎 각도 90도 이하
-                elif knee_angle <= DOWN_ANGLE:
+                elif knee_angle <= DOWN_ANGLE:  # ② 앉은 상태 : 무릎 각도 90도 이하
                     posture = 'DOWN'
                     status_color = (0, 255, 255)  # 노란색
 
                     # 먼저 일어선 상태가 확인된 경우에만 인정
                     if stage == 'UP':
                         stage = 'DOWN'
-
-                # ③ 일어선 상태와 앉은 상태 사이
-                else:
+                else:         # ③ 일어선 상태와 앉은 상태 사이
                     posture = 'MOVING'
                     status_color = (255, 200, 0)
 
@@ -318,69 +288,45 @@ try:
                 knee_x, knee_y = map(int, knee_point)
 
                 cv2.circle(
-                    annotated_frame,
-                    (knee_x, knee_y),  # 무릎 관절 위치
-                    7,                # 원의 반지름
-                    (0, 255, 255),    # 노란색
-                    -1                # 원 내부 채우기
-                )
+                    annotated_frame,(knee_x, knee_y), 7,(0, 255, 255), -1)
 
                 cv2.putText(
                     annotated_frame,
                     f'Knee: {knee_angle:.1f} deg',
                     (knee_x + 10, max(20, knee_y - 10)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,              # 글자 크기
-                    (0, 255, 255),    # 글자 색상
-                    2                 # 글자 두께
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 255, 255), 2
                 )
             else:
                 posture = 'LOW CONFIDENCE'
-
 
             # 10-7. 팔꿈치 위치 및 각도 표시
             if elbow_angle is not None:
                 elbow_x, elbow_y = map(int, elbow_point)
 
                 cv2.circle(
-                    annotated_frame,
-                    (elbow_x, elbow_y),
-                    7,
-                    (255, 255, 0),
-                    -1
+                    annotated_frame,(elbow_x, elbow_y), 7,(255, 255, 0), -1
                 )  # 팔꿈치 관절 위치를 원으로 표시
 
                 cv2.putText(
                     annotated_frame,
                     f'Elbow: {elbow_angle:.1f} deg',
                     (elbow_x + 10, max(20, elbow_y - 10)),
-                    cv2.FONT_HERSHEY_SIMPLEX,
-                    0.6,
-                    (255, 255, 0),
-                    2
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 0), 2
                 )
 
-        # 관절 감지 실패 시 운동 단계 초기화
-        # 감지 실패 전후의 자세가 연결되어 잘못 계산되는 것을 방지
+        # 관절감지 실패 시 운동 단계 초기화:감지 실패 전후의 자세가 연결되어 잘못 계산되는 것을 방지
         if knee_angle is None:
             stage = None
 
         # 10-8. 화면 상단에 운동 정보 패널 생성
         overlay = annotated_frame.copy()  # 반투명 효과를 위한 이미지 복사
         cv2.rectangle(
-            overlay,
-            (0, 0),
-            (width - 1, min(165, height - 1)),
-            (0, 0, 0),  # 검은색 배경
-            -1
+            overlay, (0, 0), (width - 1, min(165, height - 1)), (0, 0, 0), -1
         )
 
         annotated_frame = cv2.addWeighted(
-            overlay, 0.65,
-            annotated_frame, 0.35,
-            0
+            overlay, 0.65, annotated_frame, 0.35, 0
         )  # 두 이미지를 합성하여 반투명 배경 생성
-
 
         # 프로그램 제목
         cv2.putText(
@@ -457,18 +403,16 @@ try:
             'knee_angle': (
                 round(knee_angle, 2) if knee_angle is not None else None
             ),
-
             'elbow_angle': (
                 round(elbow_angle, 2) if elbow_angle is not None else None
             ),
-
             'knee_side': knee_side,
             'elbow_side': elbow_side,
             'posture': posture,
             'squat_count': squat_count
         })
 
-        # 10-11. 분석 프레임을 동영상 파일에 저장
+        # 분석 프레임을 동영상 파일에 저장
         out.write(annotated_frame)  # 분석된 프레임 한 장 저장
 
         # 100 프레임마다 처리 현황 출력
@@ -484,12 +428,12 @@ finally:
 if frame_count == 0:
     raise RuntimeError('분석할 수 있는 동영상 프레임이 없습니다.')
 
-print('\n===== AI 운동 분석 완료 =====')
+print('\nAI 운동 분석 완료 =====')
 print('전체 처리 프레임 : ', frame_count)
 print('총 스쿼트 횟수 : ', squat_count)
 print('결과 동영상 : ', output_path)
 
-# 11. 운동 분석 결과 CSV 파일 저장
+# 운동 분석 결과 CSV 파일 저장
 df = pd.DataFrame(records, columns=[
     'frame', 'video_time', 'knee_angle', 'elbow_angle',
     'knee_side', 'elbow_side', 'posture', 'squat_count'
@@ -497,11 +441,7 @@ df = pd.DataFrame(records, columns=[
 
 csv_path = os.path.join(RESULT_DIR, 'exercise_log.csv')
 
-df.to_csv(
-    csv_path,
-    index=False,           # DataFrame 인덱스 저장하지 않음
-    encoding='utf-8-sig'   # 엑셀에서 한글 깨짐 방지
-)
+df.to_csv(csv_path, index=False, encoding='utf-8-sig')
 
 # 운동 1회 완료 시점의 기록
 event_df = pd.DataFrame(exercise_events, columns=[
@@ -515,7 +455,7 @@ display(df.head(10))  # 프레임별 운동 분석 결과
 print('\n스쿼트 완료 기록 =====')
 display(event_df)     # 스쿼트 횟수가 증가한 시점 확인
 
-# 12. 운동 결과 통계 분석
+# 운동 결과 통계 분석
 total_time = frame_count / fps  # 분석한 영상 길이(초)
 final_count = squat_count  # 최종 운동 횟수
 achievement_rate = final_count / TARGET_COUNT * 100  # 목표 달성률
@@ -547,11 +487,11 @@ if not intervals.empty:
     print(f'\n평균 반복 운동 간격 : {intervals.mean():.2f}초')
 
 if final_count >= TARGET_COUNT:
-    print('\n목표 운동 횟수를 달성했습니다!')
+    print('\n목표 운동 횟수 달성!')
 else:
     print(f'\n목표 달성까지 {TARGET_COUNT - final_count}회 남았습니다.')
 
-# 13. 운동 각도 변화 그래프 시각화
+# 운동 각도 변화 그래프 시각화
 plt.figure(figsize=(14, 5))
 plt.plot(
     df['video_time'], df['knee_angle'], label='Knee Angle', color='royalblue'
@@ -580,11 +520,10 @@ plt.ylim(0, 190)
 plt.legend()
 plt.grid(alpha=0.3)
 plt.tight_layout()
-
 plt.savefig(os.path.join(RESULT_DIR, 'joint_angle_graph.png'), dpi=150)  # 그래프 이미지 파일 저장
 plt.show()
 
-# 14. 누적 스쿼트 운동 횟수 시각화
+# 누적 스쿼트 운동 횟수 시각화
 plt.figure(figsize=(12, 4))
 plt.step(
     df['video_time'],
@@ -605,11 +544,10 @@ plt.ylabel('Squat Count')
 plt.legend()
 plt.grid(alpha=0.3)
 plt.tight_layout()
-
 plt.savefig(os.path.join(RESULT_DIR, 'squat_count_graph.png'), dpi=150)
 plt.show()
 
-# 15. 운동 상태 TTS 음성 안내
+# 운동 상태 TTS 음성 안내
 if valid_knee_angles.empty:
     message = (
         '운동 영상을 분석했지만 관절 위치를 정확하게 확인하지 못했습니다. '
@@ -628,7 +566,7 @@ else:
         f'목표 달성까지 {TARGET_COUNT - final_count}회 남았습니다. '
         f'무리하지 말고 자신의 운동 속도에 맞춰 진행하세요.'
     )
-print('\n===== AI 음성 안내 =====')
+print('\nAI 음성 안내 =====')
 print(message)
 
 try:
@@ -639,7 +577,7 @@ try:
 except Exception as e:
     print('음성 안내 생성 실패 : ', e)
 
-# 16. 분석 결과 동영상 H.264 코덱 변환
+# 분석 결과 동영상 H.264 코덱 변환
 final_video_path = os.path.join(RESULT_DIR, 'squat_final.mp4')
 
 # OpenCV의 mp4v 코덱은 웹 브라우저에서 재생되지 않을 수 있음
@@ -663,12 +601,11 @@ try:
 except Exception as e:
     print('동영상 변환 실패 : ', e)
 
-# 17. 분석 결과 동영상 재생
+# 분석 결과 동영상 재생
 print('\nAI 헬스 트레이너 분석 결과 =====')
 
 if conversion_success:
-    display(Video(final_video_path, embed=True, width=800)
-    )  # Colab에서 분석된 동영상 재생
+    display(Video(final_video_path, embed=True, width=800))  # Colab에서 분석된 동영상 재생
 else:
     print('원본 분석 결과 파일을 다운로드하여 재생하세요.')
     print(output_path)

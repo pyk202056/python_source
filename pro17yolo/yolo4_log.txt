@@ -1,0 +1,2 @@
+[2026-12-09 16:05:42] 위험 감지 | image=./yolo_imgs/bus.jpg | center=143,651 | confidence=0.88
+[2026-12-09 16:05:42] 위험 감지 | image=./yolo_imgs/bus.jpg | center=283,634 | confidence=0.86
