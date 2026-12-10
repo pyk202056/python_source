@@ -1,0 +1,13 @@
+train: ../train/images
+val: ../valid/images
+test: ../test/images
+
+nc: 7
+names: ['-', '- Auto-orientation of pixel data -with EXIF-orientation stripping-', 'Aquarium Combined - v2 raw-1024', 'Creatures are annotated in YOLO v5 PyTorch format.', 'It includes 638 images.', 'The following pre-processing was applied to each image-', 'This dataset was exported via roboflow.ai on November 18- 2020 at 7-55 PM GMT']
+
+roboflow:
+  workspace: vision-dataset-ooxui
+  project: aquarium-dataset-zs3uh
+  version: 1
+  license: CC BY 4.0
+  url: https://universe.roboflow.com/vision-dataset-ooxui/aquarium-dataset-zs3uh/dataset/1
