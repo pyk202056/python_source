@@ -125,6 +125,7 @@ import matplotlib.pyplot as plt
 import koreanize_matplotlib
 
 # 파인튜닝된 모델
+# 현재 학습에서 검증 성능이 가장 좋았던 모델의 체크포인트 경로를 가져온다.
 best_model_path = model.trainer.best
 print('최적 모델 경로 : ',  best_model_path)
 
