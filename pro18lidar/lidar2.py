@@ -2,9 +2,6 @@
 # :강화학습(RL) 에이전트를 훈련하고 알고리즘을 비교·검증하기 위한 표준 파이썬 라이브러리이자 시뮬레이션 환경 모음
 # 이전 소스와 달리 에이전트를 이동하는 실습
 
-import os
-os.environ['KMP_DUPLICATE_LIB_OK'] = 'TRUE'
-
 # pip install gymnasium
 import math
 import numpy as np
@@ -18,8 +15,8 @@ WALL_THICK = 0.5  # 벽 두께
 
 # 원형 장애물 (중심 x, 중심 y, 반지름 r)  
 OBSTACLES = [ 
-    (6.0, 4.0, 1.0),    # (6,4) 위치 반지름 1.0 장애물 
-    (12.0, 10.0, 1.5),  # (12,10) 위치 반지름 1.5 장애물 
+    (8.0, 2.0, 1.0),    # (6,4) 위치 반지름 1.0 장애물 
+    (10.0, 10.0, 1.5),  # (12,10) 위치 반지름 1.5 장애물 
     (15.0, 5.0, 1.0),   # (15,5) 위치 반지름 1.0 장애물 
 ]
 
@@ -86,8 +83,8 @@ class SimpleLidarEnv(gym.Env):
 
         self.v = 0.25   # 전진 속도
         self.steer_delta = np.deg2rad(8)   # 회전 단위 각 (8도)
-        self.goal = np.array([10.0, 12.0], dtype=np.float32)  # 목표 좌표
-        self.goal_radius = 0.6   # 목표 판정 반경 (반지름 0.6 원 안에 가면 목표 도착으로 간주)
+        self.goal = np.array([16.0, 11.0], dtype=np.float32)  # 목표 좌표
+        self.goal_radius = 0.8   # 목표 판정 반경 (반지름 0.6 원 안에 가면 목표 도착으로 간주)
         self.max_steps = 400     # 최대 스텝 수(하나의 에피소드에서 허용되는 최대 행동 수)
 
         self.fig, self.ax = None, None   # 렌더링용
